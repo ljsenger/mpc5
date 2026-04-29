@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classificação da Pesquisa Científica — UEPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: #E2E0D8;
+    --text: #1C1B18;
+    --muted: #6B6860;
+    --teal-50: #E1F5EE; --teal-400: #1D9E75; --teal-700: #085041;
+    --purple-50: #EEEDFE; --purple-400: #7F77DD; --purple-700: #3C3489;
+    --amber-50: #FAEEDA; --amber-400: #BA7517; --amber-700: #633806;
+    --blue-50: #E6F1FB; --blue-400: #378ADD; --blue-700: #0C447C;
+    --gray-50: #F1EFE8; --gray-400: #888780; --gray-700: #444441;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .header-left { display: flex; flex-direction: column; }
+  .header-inst { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .header-title { font-family: 'Lora', serif; font-size: 1.15rem; font-weight: 600; color: var(--text); }
+  .header-badge {
+    font-size: 11px; background: var(--gray-50); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 20px;
+    padding: 4px 12px; font-weight: 500;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 2rem 1.5rem;
+    align-items: start;
+  }
+
+  .map-area { min-width: 0; }
+  .map-area h2 { font-family: 'Lora', serif; font-size: 1rem; font-weight: 500; color: var(--muted); margin-bottom: 1rem; }
+
+  svg.mindmap { width: 100%; height: auto; display: block; }
+
+  /* NODE STYLES */
+  .node-center rect { fill: var(--gray-50); stroke: var(--gray-400); stroke-width: 1px; }
+  .node-center text { fill: var(--gray-700); font-family: 'DM Sans', sans-serif; }
+
+  .branch { cursor: pointer; transition: opacity .15s; }
+  .branch:hover { opacity: .85; }
+  .branch:focus { outline: none; }
+  .branch:focus rect { stroke-width: 2px; }
+
+  .b-teal rect    { fill: var(--teal-50);   stroke: var(--teal-400);   }
+  .b-purple rect  { fill: var(--purple-50); stroke: var(--purple-400); }
+  .b-amber rect   { fill: var(--amber-50);  stroke: var(--amber-400);  }
+  .b-blue rect    { fill: var(--blue-50);   stroke: var(--blue-400);   }
+
+  .b-teal   .branch-label { fill: var(--teal-700);   }
+  .b-purple .branch-label { fill: var(--purple-700); }
+  .b-amber  .branch-label { fill: var(--amber-700);  }
+  .b-blue   .branch-label { fill: var(--blue-700);   }
+
+  .branch-sub { font-size: 10px; opacity: .7; }
+
+  .leaf rect    { stroke-width: .5px; }
+  .leaf text    { font-size: 12px; }
+
+  /* PANEL */
+  .panel-area {
+    position: sticky;
+    top: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    min-height: 320px;
+    transition: all .2s ease;
+  }
+
+  .panel-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 320px;
+    text-align: center;
+    color: var(--muted);
+    gap: .75rem;
+  }
+
+  .panel-empty .icon {
+    width: 48px; height: 48px;
+    background: var(--gray-50);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .panel-empty p { font-size: .875rem; line-height: 1.6; max-width: 200px; }
+
+  .panel-content { display: none; }
+  .panel-content.active { display: block; }
+
+  .panel-tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 500; letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 3px 10px; border-radius: 20px;
+    margin-bottom: .75rem;
+  }
+
+  .tag-teal   { background: var(--teal-50);   color: var(--teal-700);   }
+  .tag-purple { background: var(--purple-50); color: var(--purple-700); }
+  .tag-amber  { background: var(--amber-50);  color: var(--amber-700);  }
+  .tag-blue   { background: var(--blue-50);   color: var(--blue-700);   }
+  .tag-gray   { background: var(--gray-50);   color: var(--gray-700);   }
+
+  .panel-title {
+    font-family: 'Lora', serif;
+    font-size: 1.2rem; font-weight: 600;
+    color: var(--text);
+    margin-bottom: .5rem;
+    line-height: 1.3;
+  }
+
+  .panel-def {
+    font-size: .875rem; line-height: 1.7;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .panel-examples { margin-top: .75rem; }
+  .panel-examples h4 { font-size: .75rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; margin-bottom: .5rem; }
+  .example-item {
+    font-size: .82rem; line-height: 1.6; color: var(--text);
+    padding: .5rem .75rem;
+    background: var(--bg);
+    border-left: 3px solid var(--border);
+    border-radius: 0 6px 6px 0;
+    margin-bottom: .4rem;
+  }
+
+  .panel-close {
+    position: absolute; top: 1rem; right: 1rem;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 18px; line-height: 1;
+    padding: 4px 8px; border-radius: 6px;
+    display: none;
+  }
+  .panel-close:hover { background: var(--bg); }
+
+  footer {
+    text-align: center;
+    padding: .75rem;
+    font-size: .75rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; }
+    .panel-area { position: fixed; bottom: 0; left: 0; right: 0; border-radius: 16px 16px 0 0; z-index: 100; transform: translateY(100%); transition: transform .3s ease; max-height: 70vh; overflow-y: auto; }
+    .panel-area.open { transform: translateY(0); }
+    .panel-close { display: block; }
+    .panel-empty { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="header-inst">UEPG · Mestrado em Computação Aplicada · Metodologia da Pesquisa</span>
+    <span class="header-title">Classificação da Pesquisa Científica</span>
+  </div>
+  <span class="header-badge">Clique nos nós para explorar</span>
+</header>
+
+<main>
+  <div class="map-area">
+    <h2>Mapa Mental — clique em qualquer categoria para ver a explicação</h2>
+
+    <svg class="mindmap" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" aria-label="Mapa mental de classificação da pesquisa científica">
+
+      <!-- BEZIER CONNECTORS -->
+      <path d="M 340 56 C 340 100 95 100 95 140"  fill="none" stroke="#5DCAA5" stroke-width="1.5"/>
+      <path d="M 340 56 C 340 100 258 100 258 140" fill="none" stroke="#AFA9EC" stroke-width="1.5"/>
+      <path d="M 340 56 C 340 100 421 100 421 140" fill="none" stroke="#EF9F27" stroke-width="1.5"/>
+      <path d="M 340 56 C 340 100 584 100 584 140" fill="none" stroke="#85B7EB" stroke-width="1.5"/>
+
+      <!-- TRUNK LINES -->
+      <line x1="95"  y1="192" x2="95"  y2="265" stroke="#5DCAA5" stroke-width="1" opacity="0.4"/>
+      <line x1="258" y1="192" x2="258" y2="305" stroke="#AFA9EC" stroke-width="1" opacity="0.4"/>
+      <line x1="421" y1="192" x2="421" y2="305" stroke="#EF9F27" stroke-width="1" opacity="0.4"/>
+      <line x1="584" y1="192" x2="584" y2="385" stroke="#85B7EB" stroke-width="1" opacity="0.4"/>
+
+      <!-- CENTER NODE -->
+      <g class="node-center">
+        <rect x="210" y="12" width="260" height="44" rx="12" stroke-width="1"/>
+        <text x="340" y="34" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;fill:#444441">
+          Classificação da Pesquisa Científica
+        </text>
+      </g>
+
+      <!-- ── NATUREZA ── -->
+      <g class="branch b-teal" tabindex="0" role="button" aria-label="Natureza da pesquisa" onclick="showInfo('natureza-branch')">
+        <rect x="20" y="140" width="150" height="52" rx="10" stroke-width="1"/>
+        <text x="95" y="155" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:10px;fill:#085041;opacity:.7">quanto à</text>
+        <text x="95" y="174" text-anchor="middle" dominant-baseline="central"
+              class="branch-label" style="font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500">Natureza</text>
+      </g>
+
+      <g class="branch leaf b-teal" tabindex="0" role="button" onclick="showInfo('basica')">
+        <rect x="20" y="208" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="95" y="225" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#085041">Pesquisa Básica</text>
+      </g>
+      <g class="branch leaf b-teal" tabindex="0" role="button" onclick="showInfo('aplicada')">
+        <rect x="20" y="248" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="95" y="265" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#085041">Pesquisa Aplicada</text>
+      </g>
+
+      <!-- ── ABORDAGEM ── -->
+      <g class="branch b-purple" tabindex="0" role="button" aria-label="Abordagem da pesquisa" onclick="showInfo('abordagem-branch')">
+        <rect x="183" y="140" width="150" height="52" rx="10" stroke-width="1"/>
+        <text x="258" y="155" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:10px;fill:#3C3489;opacity:.7">quanto à</text>
+        <text x="258" y="174" text-anchor="middle" dominant-baseline="central"
+              class="branch-label" style="font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500">Abordagem</text>
+      </g>
+
+      <g class="branch leaf b-purple" tabindex="0" role="button" onclick="showInfo('qualitativa')">
+        <rect x="183" y="208" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="258" y="225" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#3C3489">Qualitativa</text>
+      </g>
+      <g class="branch leaf b-purple" tabindex="0" role="button" onclick="showInfo('quantitativa')">
+        <rect x="183" y="248" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="258" y="265" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#3C3489">Quantitativa</text>
+      </g>
+      <g class="branch leaf b-purple" tabindex="0" role="button" onclick="showInfo('mista')">
+        <rect x="183" y="288" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="258" y="305" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#3C3489">Quali-Quantitativa</text>
+      </g>
+
+      <!-- ── OBJETIVOS ── -->
+      <g class="branch b-amber" tabindex="0" role="button" aria-label="Objetivos da pesquisa" onclick="showInfo('objetivos-branch')">
+        <rect x="346" y="140" width="150" height="52" rx="10" stroke-width="1"/>
+        <text x="421" y="155" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:10px;fill:#633806;opacity:.7">quanto aos</text>
+        <text x="421" y="174" text-anchor="middle" dominant-baseline="central"
+              class="branch-label" style="font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500">Objetivos</text>
+      </g>
+
+      <g class="branch leaf b-amber" tabindex="0" role="button" onclick="showInfo('exploratoria')">
+        <rect x="346" y="208" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="421" y="225" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#633806">Exploratória</text>
+      </g>
+      <g class="branch leaf b-amber" tabindex="0" role="button" onclick="showInfo('descritiva')">
+        <rect x="346" y="248" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="421" y="265" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#633806">Descritiva</text>
+      </g>
+      <g class="branch leaf b-amber" tabindex="0" role="button" onclick="showInfo('explicativa')">
+        <rect x="346" y="288" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="421" y="305" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#633806">Explicativa</text>
+      </g>
+
+      <!-- ── PROCEDIMENTOS ── -->
+      <g class="branch b-blue" tabindex="0" role="button" aria-label="Procedimentos técnicos" onclick="showInfo('procedimentos-branch')">
+        <rect x="509" y="140" width="150" height="52" rx="10" stroke-width="1"/>
+        <text x="584" y="155" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:10px;fill:#0C447C;opacity:.7">quanto aos</text>
+        <text x="584" y="174" text-anchor="middle" dominant-baseline="central"
+              class="branch-label" style="font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500">Procedimentos</text>
+      </g>
+
+      <g class="branch leaf b-blue" tabindex="0" role="button" onclick="showInfo('bibliografica')">
+        <rect x="509" y="208" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="584" y="225" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#0C447C">Bibliográfica</text>
+      </g>
+      <g class="branch leaf b-blue" tabindex="0" role="button" onclick="showInfo('documental')">
+        <rect x="509" y="248" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="584" y="265" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#0C447C">Documental</text>
+      </g>
+      <g class="branch leaf b-blue" tabindex="0" role="button" onclick="showInfo('experimental')">
+        <rect x="509" y="288" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="584" y="305" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#0C447C">Experimental</text>
+      </g>
+      <g class="branch leaf b-blue" tabindex="0" role="button" onclick="showInfo('levantamento')">
+        <rect x="509" y="328" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="584" y="345" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#0C447C">Levantamento</text>
+      </g>
+      <g class="branch leaf b-blue" tabindex="0" role="button" onclick="showInfo('estudo-caso')">
+        <rect x="509" y="368" width="150" height="34" rx="6" stroke-width="0.5"/>
+        <text x="584" y="385" text-anchor="middle" dominant-baseline="central"
+              style="font-family:'DM Sans',sans-serif;font-size:12px;fill:#0C447C">Estudo de caso</text>
+      </g>
+
+      <text x="340" y="422" text-anchor="middle"
+            style="font-family:'DM Sans',sans-serif;font-size:10px;fill:#888780">
+        Baseado em: GIL, A. C. Como elaborar projetos de pesquisa. 6. ed. São Paulo: Atlas, 2017.
+      </text>
+    </svg>
+  </div>
+
+  <!-- INFO PANEL -->
+  <aside class="panel-area" id="panel">
+    <button class="panel-close" id="panel-close" aria-label="Fechar painel" onclick="closePanel()">✕</button>
+
+    <div class="panel-empty" id="panel-empty">
+      <div class="icon">🗺</div>
+      <p>Clique em qualquer nó do mapa para ver a definição e exemplos.</p>
+    </div>
+
+    <div class="panel-content" id="panel-content"></div>
+  </aside>
+</main>
+
+<footer>
+  UEPG · Departamento de Informática · Metodologia da Pesquisa Científica · Material didático
+</footer>
+
+<script>
+const INFO = {
+  'natureza-branch': {
+    tag: 'Natureza', tagClass: 'tag-teal',
+    title: 'Natureza da Pesquisa',
+    def: 'Classifica a pesquisa conforme a finalidade do conhecimento gerado: se visa ampliar o saber teórico de forma desinteressada (básica) ou resolver problemas concretos da realidade (aplicada). É a primeira dimensão a ser definida no projeto.',
+    examples: []
+  },
+  'basica': {
+    tag: 'Natureza → Básica', tagClass: 'tag-teal',
+    title: 'Pesquisa Básica (Pura)',
+    def: 'Busca gerar conhecimento novo sem aplicação prática imediata prevista. O objetivo é ampliar o saber científico, testar teorias ou explorar fenômenos ainda não bem compreendidos. Os resultados podem ter aplicação futura, mas isso não é o foco.',
+    examples: [
+      'Investigar propriedades teóricas de novos algoritmos de compressão sem aplicação definida.',
+      'Estudar fundamentos matemáticos de redes neurais convolucionais.',
+      'Analisar a complexidade computacional de um novo problema de otimização.'
+    ]
+  },
+  'aplicada': {
+    tag: 'Natureza → Aplicada', tagClass: 'tag-teal',
+    title: 'Pesquisa Aplicada',
+    def: 'Tem como objetivo gerar conhecimento voltado para a solução de problemas específicos. Parte de um problema real identificado e busca resultados diretamente utilizáveis. É predominante nas pesquisas de engenharia e computação aplicada.',
+    examples: [
+      'Desenvolver e avaliar um sistema de detecção de fissuras em pavimentos usando visão computacional.',
+      'Propor e testar uma arquitetura de microsserviços para reduzir o tempo de resposta de um sistema legado.',
+      'Criar um modelo de ML para predição de evasão escolar em universidades públicas.'
+    ]
+  },
+  'abordagem-branch': {
+    tag: 'Abordagem', tagClass: 'tag-purple',
+    title: 'Abordagem da Pesquisa',
+    def: 'Define como os dados coletados serão tratados e interpretados: por meio de números e estatística (quantitativa), por meio de interpretação de significados (qualitativa), ou pela combinação das duas (mista).',
+    examples: []
+  },
+  'qualitativa': {
+    tag: 'Abordagem → Qualitativa', tagClass: 'tag-purple',
+    title: 'Pesquisa Qualitativa',
+    def: 'Não busca representar o fenômeno em números. O foco está em compreender significados, percepções, contextos e experiências. Os dados são coletados por entrevistas, observação ou análise de documentos, e interpretados de forma descritiva e reflexiva.',
+    examples: [
+      'Entrevistar desenvolvedores sobre os desafios de adotar metodologias ágeis em equipes distribuídas.',
+      'Analisar mensagens de fóruns de suporte para compreender as principais dificuldades de usuários com uma ferramenta.',
+      'Investigar a percepção de professores sobre o uso de IA generativa no ensino de programação.'
+    ]
+  },
+  'quantitativa': {
+    tag: 'Abordagem → Quantitativa', tagClass: 'tag-purple',
+    title: 'Pesquisa Quantitativa',
+    def: 'Traduz fenômenos em números para análise estatística. Usa instrumentos padronizados (questionários fechados, sensores, logs, benchmarks) e permite generalização para populações maiores. A objetividade e replicabilidade são essenciais.',
+    examples: [
+      'Medir o tempo médio de resposta de uma API sob 500 req/s e comparar com teste estatístico (Wilcoxon).',
+      'Aplicar questionário SUS a 80 usuários e calcular o escore de usabilidade.',
+      'Comparar acurácia de cinco modelos de classificação sobre o mesmo dataset com ANOVA.'
+    ]
+  },
+  'mista': {
+    tag: 'Abordagem → Mista', tagClass: 'tag-purple',
+    title: 'Pesquisa Quali-Quantitativa',
+    def: 'Combina as duas abordagens no mesmo estudo para obter uma visão mais completa do fenômeno. Os dados qualitativos ajudam a interpretar os números, e os dados quantitativos dão escala às percepções. Requer planejamento cuidadoso de como as duas fontes se complementam.',
+    examples: [
+      'Medir desempenho de sistemas (quantitativo) e entrevistar desenvolvedores sobre a experiência de uso (qualitativo).',
+      'Aplicar questionário de satisfação (escores) e entrevistas abertas sobre os motivos da avaliação.',
+      'Analisar logs de erro (quantitativo) e observar usuários durante tarefas para identificar causas (qualitativo).'
+    ]
+  },
+  'objetivos-branch': {
+    tag: 'Objetivos', tagClass: 'tag-amber',
+    title: 'Objetivos da Pesquisa',
+    def: 'Classifica a pesquisa pelo grau de aprofundamento com que o pesquisador pretende tratar o problema: explorar um tema pouco conhecido, descrever características de um fenômeno, ou explicar relações causais entre variáveis.',
+    examples: []
+  },
+  'exploratoria': {
+    tag: 'Objetivos → Exploratória', tagClass: 'tag-amber',
+    title: 'Pesquisa Exploratória',
+    def: 'Usada quando o tema é pouco estudado e o pesquisador precisa se familiarizar com o problema. Não tem hipóteses rígidas. O objetivo é levantar informações, gerar hipóteses para pesquisas futuras e delimitar melhor o objeto de estudo.',
+    examples: [
+      'Identificar as principais ferramentas de ML utilizadas em sistemas embarcados de baixo consumo.',
+      'Mapear as abordagens de detecção de anomalias em redes IoT descritas na literatura dos últimos 5 anos.',
+      'Descobrir quais métricas de qualidade são mais usadas em projetos de software open-source.'
+    ]
+  },
+  'descritiva': {
+    tag: 'Objetivos → Descritiva', tagClass: 'tag-amber',
+    title: 'Pesquisa Descritiva',
+    def: 'Busca descrever características de uma população, fenômeno ou relação entre variáveis, sem necessariamente explicar causas. Usa técnicas padronizadas de coleta (questionários, observação). É muito comum em levantamentos (surveys).',
+    examples: [
+      'Caracterizar o perfil dos egressos do curso de Engenharia de Computação quanto às tecnologias que utilizam.',
+      'Descrever as práticas de versionamento de código adotadas por equipes de desenvolvimento no Brasil.',
+      'Determinar a frequência de uso de testes automatizados em startups de software paranaenses.'
+    ]
+  },
+  'explicativa': {
+    tag: 'Objetivos → Explicativa', tagClass: 'tag-amber',
+    title: 'Pesquisa Explicativa',
+    def: 'O nível mais aprofundado: busca identificar os fatores que determinam ou contribuem para a ocorrência de um fenômeno. Explica o "por quê" das coisas. Requer maior rigor metodológico e controle de variáveis.',
+    examples: [
+      'Analisar quais fatores explicam a maior taxa de evasão em cursos EAD de programação.',
+      'Explicar por que arquiteturas de microsserviços apresentam menor disponibilidade que monolíticas em cenários de baixa carga.',
+      'Demonstrar a relação causal entre cobertura de testes unitários e densidade de bugs em produção.'
+    ]
+  },
+  'procedimentos-branch': {
+    tag: 'Procedimentos Técnicos', tagClass: 'tag-blue',
+    title: 'Procedimentos Técnicos',
+    def: 'Define como os dados serão coletados — qual será o procedimento operacional da pesquisa. É uma dimensão independente das anteriores: uma mesma pesquisa pode ser aplicada, quantitativa e experimental ao mesmo tempo.',
+    examples: []
+  },
+  'bibliografica': {
+    tag: 'Procedimentos → Bibliográfica', tagClass: 'tag-blue',
+    title: 'Pesquisa Bibliográfica',
+    def: 'Baseia-se em material já publicado: artigos científicos, livros, teses, anais. O pesquisador não coleta dados primários — analisa e sintetiza o que outros já produziram. É a base de qualquer revisão sistemática ou revisão de literatura.',
+    examples: [
+      'Revisão sistemática sobre algoritmos de detecção de intrusão em redes industriais (2018–2024).',
+      'Levantamento e comparação de frameworks de testes de desempenho para aplicações web.',
+      'Análise do estado da arte em modelos de linguagem aplicados à geração automática de código.'
+    ]
+  },
+  'documental': {
+    tag: 'Procedimentos → Documental', tagClass: 'tag-blue',
+    title: 'Pesquisa Documental',
+    def: 'Usa fontes que ainda não foram analisadas ou sistematizadas cientificamente: relatórios institucionais, logs de sistemas, atas, contratos, registros administrativos. Os dados existem, mas não foram organizados para responder à pergunta da pesquisa.',
+    examples: [
+      'Análise de logs de falhas de um sistema ERP para identificar padrões de instabilidade.',
+      'Estudo dos registros de chamados de TI de uma empresa para mapear os problemas mais frequentes.',
+      'Perfil dos egressos da UEPG com base em históricos acadêmicos e registros de colação.'
+    ]
+  },
+  'experimental': {
+    tag: 'Procedimentos → Experimental', tagClass: 'tag-blue',
+    title: 'Pesquisa Experimental',
+    def: 'O pesquisador manipula deliberadamente uma variável independente e observa o efeito na variável dependente, em condições controladas. Permite estabelecer relações causais com maior rigor. Usa grupos experimental e de controle e teste de hipóteses.',
+    examples: [
+      'Testar o impacto de diferentes estratégias de cache (Redis vs. Memcached) no tempo de resposta de uma API.',
+      'Comparar o consumo de memória de algoritmos de ordenação com diferentes tamanhos de entrada controlados.',
+      'Avaliar o efeito de três técnicas de data augmentation na acurácia de um modelo CNN para detecção de rachaduras.'
+    ]
+  },
+  'levantamento': {
+    tag: 'Procedimentos → Levantamento', tagClass: 'tag-blue',
+    title: 'Levantamento (Survey)',
+    def: 'Coleta dados de uma amostra representativa de uma população por meio de questionários ou entrevistas padronizadas. Permite generalizar os resultados para a população. Não há manipulação de variáveis — apenas observação em larga escala.',
+    examples: [
+      'Aplicar questionário a 300 alunos de graduação em Computação para medir o uso de ferramentas de IA.',
+      'Pesquisar 150 empresas de TI do Paraná sobre práticas de segurança em nuvem.',
+      'Avaliar a satisfação de usuários de um sistema de gestão acadêmica em 10 universidades estaduais.'
+    ]
+  },
+  'estudo-caso': {
+    tag: 'Procedimentos → Estudo de Caso', tagClass: 'tag-blue',
+    title: 'Estudo de Caso',
+    def: 'Investigação aprofundada de uma unidade particular (empresa, sistema, projeto, pessoa) por meio de múltiplas fontes de evidência: entrevistas, documentos, observação. O objetivo é compreender aquele contexto específico em profundidade — não generalizar estatisticamente.',
+    examples: [
+      'Adoção de DevOps em uma startup de software de Ponta Grossa: barreiras e resultados.',
+      'Processo de migração de monolito para microsserviços em uma fintech brasileira.',
+      'Uso do método Scrum em um projeto de desenvolvimento de software acadêmico na UEPG.'
+    ]
+  }
+};
+
+function showInfo(key) {
+  const data = INFO[key];
+  if (!data) return;
+
+  document.getElementById('panel-empty').style.display = 'none';
+  const content = document.getElementById('panel-content');
+  content.classList.add('active');
+
+  let html = `<span class="panel-tag ${data.tagClass}">${data.tag}</span>
+    <h3 class="panel-title">${data.title}</h3>
+    <p class="panel-def">${data.def}</p>`;
+
+  if (data.examples.length > 0) {
+    html += `<div class="panel-examples"><h4>Exemplos em Computação</h4>`;
+    data.examples.forEach(ex => {
+      html += `<div class="example-item">${ex}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  content.innerHTML = html;
+  document.getElementById('panel').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+}
+
+document.querySelectorAll('.branch').forEach(el => {
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+  });
+});
+</script>
+</body>
+</html>
